@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>合同审查助手 · 演示</title>
+<style>
+  :root{
+    --ink:#1B2A3A; --ink-soft:#51616F; --ink-faint:#8593A0;
+    --paper:#E9EDF1; --surface:#FFFFFF; --surface-2:#F6F8FA;
+    --line:#D9E0E7; --line-soft:#E8ECF1;
+    --accent:#1D4E89; --accent-deep:#143A66; --accent-tint:#E8F0FA;
+    --brass:#A9802F;
+    --high:#BE4A3F; --high-bg:#FBEDEB;
+    --mid:#BC842C; --mid-bg:#FAF2E1;
+    --low:#4F7C5A; --low-bg:#EAF2EC;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --shadow:0 1px 2px rgba(27,42,58,.04),0 8px 24px rgba(27,42,58,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:var(--sans); color:var(--ink); background:var(--paper);
+    line-height:1.6; font-size:15px; letter-spacing:.01em;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap{max-width:1040px; margin:0 auto; padding:18px 16px 56px}
+
+  /* ---- Header ---- */
+  header{padding:8px 2px 18px}
+  .brandline{display:flex; align-items:center; gap:9px; margin-bottom:14px}
+  .seal{width:30px; height:30px; border:1.5px solid var(--accent); border-radius:50%;
+    display:grid; place-items:center; color:var(--accent); font-family:var(--mono);
+    font-size:13px; font-weight:700; flex:none}
+  .brand{font-size:13px; color:var(--ink-soft); font-weight:600; letter-spacing:.02em}
+  .brand b{color:var(--ink)}
+  .demo-badge{margin-left:auto; font-family:var(--mono); font-size:10.5px; letter-spacing:.08em;
+    color:var(--brass); border:1px solid var(--brass); border-radius:3px; padding:2px 7px; text-transform:uppercase}
+  h1{font-size:25px; line-height:1.25; font-weight:700; letter-spacing:-.01em; margin-bottom:8px}
+  h1 .em{color:var(--accent)}
+  .sub{font-size:14px; color:var(--ink-soft); max-width:52ch}
+
+  /* ---- Control bar ---- */
+  .controls{background:var(--surface); border:1px solid var(--line); border-radius:12px;
+    box-shadow:var(--shadow); padding:14px; margin:18px 0; display:flex; flex-wrap:wrap;
+    align-items:center; gap:12px}
+  .doc-tag{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-soft); min-width:0}
+  .doc-tag .ic{width:18px;height:18px;flex:none;color:var(--ink-faint)}
+  .doc-tag b{color:var(--ink); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .std{display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--ink-soft)}
+  .std .lbl{color:var(--ink-faint)}
+  select{font-family:var(--sans); font-size:12.5px; color:var(--ink); background:var(--surface-2);
+    border:1px solid var(--line); border-radius:7px; padding:6px 26px 6px 9px; cursor:pointer;
+    -webkit-appearance:none; appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2351616F' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 9px center}
+  .run{margin-left:auto; font-family:var(--sans); font-size:14px; font-weight:600; color:#fff;
+    background:var(--accent); border:none; border-radius:9px; padding:11px 20px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:8px; transition:background .15s, transform .08s; flex:none}
+  .run:hover{background:var(--accent-deep)}
+  .run:active{transform:translateY(1px)}
+  .run:disabled{background:#A9B6C2; cursor:default}
+  .run .dot{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.9}
+  .run.busy .dot{animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+  /* ---- Layout ---- */
+  .stage{display:grid; grid-template-columns:1.35fr 1fr; gap:18px; align-items:start}
+
+  /* ---- Document ---- */
+  .doc{background:var(--surface); border:1px solid var(--line); border-radius:12px;
+    box-shadow:var(--shadow); overflow:hidden}
+  .doc-head{padding:16px 20px 13px; border-bottom:1px solid var(--line-soft)}
+  .doc-head .kicker{font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; color:var(--ink-faint);
+    text-transform:uppercase; margin-bottom:5px}
+  .doc-head .title{font-size:16px; font-weight:700}
+  .doc-head .meta{font-size:11.5px; color:var(--ink-faint); margin-top:3px; font-family:var(--mono)}
+  .doc-body{max-height:560px; overflow-y:auto; padding:6px 0; -webkit-overflow-scrolling:touch}
+
+  .clause{position:relative; padding:13px 20px 13px 20px; border-left:3px solid transparent;
+    transition:background .25s, border-color .35s}
+  .clause + .clause{border-top:1px solid var(--line-soft)}
+  .clause .cnum{font-family:var(--mono); font-size:11px; color:var(--ink-faint); letter-spacing:.04em}
+  .clause .ctitle{font-weight:600; font-size:14px; margin:2px 0 5px; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .clause .ctext{font-size:13px; color:var(--ink-soft); line-height:1.62}
+  .clause.reading{background:var(--accent-tint)}
+  .clause.flag-high{border-left-color:var(--high); background:linear-gradient(90deg,var(--high-bg),transparent 70%)}
+  .clause.flag-mid{border-left-color:var(--mid); background:linear-gradient(90deg,var(--mid-bg),transparent 70%)}
+  .clause.flag-low{border-left-color:var(--low)}
+  .chip{font-family:var(--mono); font-size:10px; font-weight:600; letter-spacing:.05em;
+    padding:2px 7px; border-radius:4px; flex:none; opacity:0; transform:translateX(-4px);
+    transition:opacity .3s, transform .3s}
+  .chip.show{opacity:1; transform:none}
+  .chip.high{background:var(--high-bg); color:var(--high)}
+  .chip.mid{background:var(--mid-bg); color:var(--mid)}
+  .chip.low{background:var(--low-bg); color:var(--low)}
+
+  /* ---- Findings panel ---- */
+  .panel{background:var(--surface); border:1px solid var(--line); border-radius:12px;
+    box-shadow:var(--shadow); overflow:hidden; position:sticky; top:14px}
+  .panel-head{padding:15px 18px; border-bottom:1px solid var(--line-soft)}
+  .panel-head .t{font-size:14px; font-weight:700; display:flex; align-items:center; gap:8px}
+  .panel-head .t .ic{width:17px;height:17px;color:var(--accent)}
+  .summary{display:flex; gap:8px; margin-top:13px}
+  .stat{flex:1; border:1px solid var(--line-soft); border-radius:9px; padding:9px 6px; text-align:center}
+  .stat .num{font-family:var(--mono); font-size:22px; font-weight:700; line-height:1}
+  .stat .lab{font-size:11px; color:var(--ink-faint); margin-top:4px}
+  .stat.high .num{color:var(--high)} .stat.mid .num{color:var(--mid)} .stat.low .num{color:var(--low)}
+
+  .progress{font-size:12px; color:var(--ink-soft); padding:11px 18px; border-bottom:1px solid var(--line-soft);
+    display:none; align-items:center; gap:8px; font-family:var(--mono)}
+  .progress.show{display:flex}
+  .progress .spin{width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--accent);
+    border-radius:50%; animation:spin .7s linear infinite; flex:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .findings{max-height:520px; overflow-y:auto; padding:6px; -webkit-overflow-scrolling:touch}
+  .empty{padding:42px 24px; text-align:center; color:var(--ink-faint)}
+  .empty .ic{width:38px;height:38px;margin:0 auto 12px;color:#C3CCD5}
+  .empty .h{font-size:13.5px; color:var(--ink-soft); font-weight:600; margin-bottom:5px}
+  .empty .p{font-size:12.5px; line-height:1.55}
+
+  .finding{border:1px solid var(--line-soft); border-radius:10px; padding:12px 13px; margin:7px 5px;
+    opacity:0; transform:translateY(8px); animation:rise .4s ease forwards}
+  @keyframes rise{to{opacity:1; transform:none}}
+  .finding .fhead{display:flex; align-items:center; gap:8px; margin-bottom:7px}
+  .finding .ref{font-family:var(--mono); font-size:11px; color:var(--ink-faint)}
+  .finding .lv{font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.04em;
+    padding:2px 7px; border-radius:4px; margin-left:auto}
+  .finding.high{border-left:3px solid var(--high)} .finding.high .lv{background:var(--high-bg);color:var(--high)}
+  .finding.mid{border-left:3px solid var(--mid)} .finding.mid .lv{background:var(--mid-bg);color:var(--mid)}
+  .finding.low{border-left:3px solid var(--low)} .finding.low .lv{background:var(--low-bg);color:var(--low)}
+  .finding .issue{font-size:13px; font-weight:600; line-height:1.5; margin-bottom:6px}
+  .finding .sug{font-size:12.5px; color:var(--ink-soft); line-height:1.55}
+  .finding .sug b{color:var(--low); font-weight:600}
+
+  .panel-foot{padding:13px 16px; border-top:1px solid var(--line-soft); background:var(--surface-2)}
+  .export{width:100%; font-family:var(--sans); font-size:13.5px; font-weight:600; color:var(--accent);
+    background:var(--surface); border:1.5px solid var(--accent); border-radius:9px; padding:11px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px; transition:background .15s, color .15s}
+  .export:hover{background:var(--accent); color:#fff}
+  .export:disabled{color:#A9B6C2; border-color:var(--line); cursor:default; background:var(--surface)}
+  .export:disabled:hover{background:var(--surface); color:#A9B6C2}
+  .export .ic{width:16px;height:16px}
+
+  /* ---- footer note ---- */
+  .foot{margin-top:26px; padding-top:18px; border-top:1px solid var(--line); font-size:12px;
+    color:var(--ink-faint); line-height:1.7}
+  .foot b{color:var(--ink-soft)}
+  .foot .cta{margin-top:10px; color:var(--accent); font-weight:600}
+
+  /* ---- Modal (memo) ---- */
+  .overlay{position:fixed; inset:0; background:rgba(20,32,45,.55); backdrop-filter:blur(2px);
+    display:none; align-items:flex-start; justify-content:center; padding:24px 14px; z-index:50; overflow-y:auto}
+  .overlay.show{display:flex}
+  .memo{background:#fff; max-width:720px; width:100%; border-radius:12px; box-shadow:0 24px 60px rgba(0,0,0,.3);
+    overflow:hidden; animation:rise .3s ease}
+  .memo-bar{display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line);
+    background:var(--surface-2); position:sticky; top:0}
+  .memo-bar .t{font-size:13px; font-weight:600; color:var(--ink-soft)}
+  .memo-bar .sp{margin-left:auto}
+  .mbtn{font-family:var(--sans); font-size:12.5px; font-weight:600; border-radius:7px; padding:7px 13px;
+    cursor:pointer; border:1px solid var(--line)}
+  .mbtn.print{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .mbtn.close{background:#fff; color:var(--ink-soft)}
+  .memo-body{padding:30px 34px 40px; font-size:13px; color:var(--ink)}
+  .memo-body h2{font-size:18px; text-align:center; margin-bottom:4px}
+  .memo-body .msub{text-align:center; color:var(--ink-faint); font-size:11.5px; font-family:var(--mono);
+    margin-bottom:22px; padding-bottom:16px; border-bottom:2px solid var(--ink)}
+  .memo-row{display:flex; gap:8px; margin-bottom:6px; font-size:12.5px}
+  .memo-row .k{color:var(--ink-faint); width:84px; flex:none}
+  .mtable{width:100%; border-collapse:collapse; margin:18px 0 22px; font-size:12px}
+  .mtable th,.mtable td{border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top}
+  .mtable th{background:var(--surface-2); font-weight:600; font-size:11.5px}
+  .mtable .lv-h{color:var(--high); font-weight:700} .mtable .lv-m{color:var(--mid); font-weight:700} .mtable .lv-l{color:var(--low); font-weight:700}
+  .memo-h3{font-size:13px; font-weight:700; margin:18px 0 8px; padding-bottom:5px; border-bottom:1px solid var(--line)}
+  .memo-item{margin-bottom:14px}
+  .memo-item .mi-top{font-size:12.5px; font-weight:600; margin-bottom:3px}
+  .memo-item .mi-sug{font-size:12px; color:var(--ink-soft); line-height:1.55}
+  .memo-sign{margin-top:34px; font-size:12px; color:var(--ink-faint)}
+
+  @media (max-width:760px){
+    .wrap{padding:14px 13px 48px}
+    h1{font-size:21px}
+    .stage{grid-template-columns:1fr; gap:14px}
+    .panel{position:static}
+    .controls{padding:12px}
+    .run{margin-left:0; width:100%; justify-content:center}
+    .doc-body{max-height:400px}
+    .findings{max-height:none}
+    .memo-body{padding:22px 18px 30px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001ms !important; transition-duration:.001ms !important}
+  }
+  /* keyboard focus */
+  button:focus-visible, select:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  @media print{
+    body *{visibility:hidden}
+    .overlay,.overlay *{visibility:visible}
+    .overlay{position:absolute; background:#fff; padding:0}
+    .memo-bar{display:none}
+    .memo{box-shadow:none; max-width:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brandline">
+      <div class="seal">审</div>
+      <div class="brand"><b>合同审查助手</b> · 按贵司红线标准审，不是通用模板</div>
+      <span class="demo-badge">Demo</span>
+    </div>
+    <h1>一份合同人工审 <span class="em">90 分钟</span>，<br>这里 <span class="em">40 秒</span> 标出全部风险点</h1>
+    <p class="sub">下面是一份真实结构的服务采购合同。点「开始审查」，看它如何按预设的企业红线标准逐条比对、定位风险、给出修改建议。</p>
+  </header>
+
+  <div class="controls">
+    <div class="doc-tag">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/></svg>
+      <b>软件开发服务采购合同.docx</b>
+    </div>
+    <div class="std">
+      <span class="lbl">审查标准</span>
+      <select id="stdSel" aria-label="选择审查标准">
+        <option>我司采购合同红线 v3.2（默认）</option>
+        <option>我司销售合同标准</option>
+        <option>通用商务合同审查清单</option>
+      </select>
+    </div>
+    <button class="run" id="runBtn"><span class="dot"></span><span class="rt">开始 AI 审查</span></button>
+  </div>
+
+  <div class="stage">
+    <!-- Document -->
+    <section class="doc">
+      <div class="doc-head">
+        <div class="kicker">Contract · 待审</div>
+        <div class="title">软件开发服务采购合同</div>
+        <div class="meta">甲方：本公司　|　乙方：某科技服务商　|　共 10 条</div>
+      </div>
+      <div class="doc-body" id="docBody"></div>
+    </section>
+
+    <!-- Findings -->
+    <aside class="panel">
+      <div class="panel-head">
+        <div class="t">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          审查结果
+        </div>
+        <div class="summary">
+          <div class="stat high"><div class="num" id="nHigh">0</div><div class="lab">高风险</div></div>
+          <div class="stat mid"><div class="num" id="nMid">0</div><div class="lab">中风险</div></div>
+          <div class="stat low"><div class="num" id="nLow">0</div><div class="lab">提示</div></div>
+        </div>
+      </div>
+      <div class="progress" id="prog"><span class="spin"></span><span id="progTxt">准备中…</span></div>
+      <div class="findings" id="findings">
+        <div class="empty" id="empty">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/></svg>
+          <div class="h">尚未审查</div>
+          <div class="p">点击「开始 AI 审查」，系统将按选定的红线标准逐条比对合同条款，定位风险并给出修改建议。</div>
+        </div>
+      </div>
+      <div class="panel-foot">
+        <button class="export" id="exportBtn" disabled>
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          导出审查意见备忘录
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="foot">
+    <b>这是一个演示。</b>真正的差异化不在「能读合同」——通用大模型都能读。差异化在于：审查标准是用<b>贵司沉淀的红线清单</b>定义的、输出是<b>贵司法务要的备忘录格式</b>、并能接入<b>贵司现有的合同流转流程</b>。这套工作流基于 Claude Cowork 搭建，按行业和企业定制。
+    <div class="cta">想看它套用在贵司真实合同模板上的效果？文末联系我们。</div>
+  </div>
+</div>
+
+<!-- Memo modal -->
+<div class="overlay" id="overlay">
+  <div class="memo" role="dialog" aria-modal="true" aria-label="合同审查意见备忘录">
+    <div class="memo-bar">
+      <span class="t">审查意见备忘录 · 预览</span>
+      <span class="sp"></span>
+      <button class="mbtn print" onclick="window.print()">打印 / 存为 PDF</button>
+      <button class="mbtn close" id="closeMemo">关闭</button>
+    </div>
+    <div class="memo-body" id="memoBody"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var clauses = [
+    {n:"第一条", t:"服务范围", risk:null,
+     text:"乙方为甲方提供软件定制开发服务，具体功能以双方另行确认的需求文档为准。"},
+    {n:"第二条", t:"合同金额与付款", risk:"high",
+     text:"合同总金额为人民币 80 万元。甲方应于合同签订后 5 个工作日内支付全部款项，乙方收款后开始开发。",
+     issue:"约定一次性预付 100%，且付款不与交付、验收挂钩。",
+     sug:"改为按里程碑分期支付（如 30%/40%/30%），尾款与验收合格挂钩，留足质保金。"},
+    {n:"第三条", t:"交付与验收", risk:"mid",
+     text:"乙方完成开发后交付甲方，甲方应及时验收。",
+     issue:"未约定验收标准、验收期限及验收不通过的处理方式。",
+     sug:"补充明确的验收标准、验收期限（如 15 个工作日），及逾期未提异议视为通过 / 不通过的整改机制。"},
+    {n:"第四条", t:"知识产权", risk:"high",
+     text:"开发过程中产生的软件著作权及相关知识产权归乙方所有，甲方享有使用权。",
+     issue:"定制开发成果的知识产权约定归乙方，对甲方明显不利。",
+     sug:"约定为：基于本合同定制开发的全部成果，著作权及相关权利归甲方所有；乙方既有的通用组件可保留权利但需授予甲方永久使用许可。"},
+    {n:"第五条", t:"保密条款", risk:"mid",
+     text:"双方应对履行本合同过程中知悉的对方商业秘密予以保密。",
+     issue:"未约定保密期限，也未界定保密信息范围及违约后果。",
+     sug:"明确保密信息范围、保密期限（如合同终止后 3 年），并约定违约赔偿。"},
+    {n:"第六条", t:"违约责任", risk:"high",
+     text:"任何一方违约，应向对方支付合同总金额 1% 的违约金。",
+     issue:"违约金比例过低且对双方一刀切，难以覆盖甲方因延期或质量问题的实际损失。",
+     sug:"区分延期、质量、根本违约等情形分别约定；提高违约金比例或约定按实际损失赔偿，并保留解除权。"},
+    {n:"第七条", t:"不可抗力", risk:"low",
+     text:"因不可抗力导致无法履行的，受影响方应及时通知并提供证明，可相应免除或部分免除责任。",
+     issue:"条款基本规范。",
+     sug:"建议补充不可抗力持续超过一定期限（如 60 天）后任一方可解除合同的约定。"},
+    {n:"第八条", t:"争议解决", risk:"mid",
+     text:"因本合同发生争议的，由乙方所在地人民法院管辖。",
+     issue:"约定由乙方所在地法院管辖，增加甲方维权成本。",
+     sug:"改为甲方所在地法院管辖，或约定双方均可接受的仲裁机构。"},
+    {n:"第九条", t:"合同期限与续约", risk:"high",
+     text:"本合同有效期一年，到期前甲方未书面提出终止的，自动续约一年，以此类推。",
+     issue:"自动续约且缺少便捷退出机制，存在被长期绑定的风险。",
+     sug:"删除自动续约，或约定到期自然终止；如需续约应经双方书面确认，并设置任一方提前 30 天通知即可不续约。"},
+    {n:"第十条", t:"通知与送达", risk:null,
+     text:"双方指定的联系地址、邮箱见合同首部，任一方变更应提前书面通知对方。"}
+  ];
+
+  var docBody = document.getElementById('docBody');
+  var findings = document.getElementById('findings');
+  var emptyEl = document.getElementById('empty');
+  var runBtn = document.getElementById('runBtn');
+  var runTxt = runBtn.querySelector('.rt');
+  var exportBtn = document.getElementById('exportBtn');
+  var prog = document.getElementById('prog');
+  var progTxt = document.getElementById('progTxt');
+  var nHigh = document.getElementById('nHigh'), nMid = document.getElementById('nMid'), nLow = document.getElementById('nLow');
+  var counts = {high:0, mid:0, low:0};
+  var hasRun = false, running = false;
+
+  // render clauses
+  clauses.forEach(function(c, i){
+    var d = document.createElement('div');
+    d.className = 'clause';
+    d.id = 'cl-' + i;
+    d.innerHTML = '<div class="cnum">'+c.n+'</div>'+
+      '<div class="ctitle">'+c.t+' <span class="chip" id="chip-'+i+'"></span></div>'+
+      '<div class="ctext">'+c.text+'</div>';
+    docBody.appendChild(d);
+  });
+
+  var LV = {high:'高风险', mid:'中风险', low:'提示'};
+
+  function reset(){
+    counts = {high:0, mid:0, low:0};
+    nHigh.textContent = nMid.textContent = nLow.textContent = '0';
+    findings.innerHTML = '';
+    findings.appendChild(emptyEl); emptyEl.style.display = '';
+    clauses.forEach(function(c,i){
+      var cl = document.getElementById('cl-'+i);
+      cl.className = 'clause';
+      var chip = document.getElementById('chip-'+i);
+      chip.className = 'chip'; chip.textContent = '';
+    });
+    exportBtn.disabled = true;
+  }
+
+  function bump(el, val){
+    el.textContent = val;
+    if(REDUCED) return;
+    el.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}], {duration:260, easing:'ease-out'});
+  }
+
+  function addFinding(c){
+    var f = document.createElement('div');
+    f.className = 'finding ' + c.risk;
+    f.innerHTML = '<div class="fhead"><span class="ref">'+c.n+' · '+c.t+'</span>'+
+      '<span class="lv">'+LV[c.risk]+'</span></div>'+
+      '<div class="issue">'+c.issue+'</div>'+
+      '<div class="sug"><b>修改建议：</b>'+c.sug+'</div>';
+    findings.appendChild(f);
+    findings.scrollTop = findings.scrollHeight;
+  }
+
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, REDUCED?5:ms); }); }
+
+  async function run(){
+    if(running) return;
+    running = true; hasRun = true;
+    reset();
+    emptyEl.style.display = 'none';
+    runBtn.disabled = true; runBtn.classList.add('busy'); runTxt.textContent = '审查中…';
+    exportBtn.disabled = true;
+    prog.classList.add('show');
+
+    for(var i=0;i<clauses.length;i++){
+      var c = clauses[i];
+      var cl = document.getElementById('cl-'+i);
+      progTxt.textContent = '正在比对 '+c.n+'（'+(i+1)+'/'+clauses.length+'）';
+      cl.classList.add('reading');
+      cl.scrollIntoView({behavior:REDUCED?'auto':'smooth', block:'center'});
+      await wait(520);
+      cl.classList.remove('reading');
+      if(c.risk){
+        cl.classList.add('flag-'+c.risk);
+        var chip = document.getElementById('chip-'+i);
+        chip.className = 'chip '+c.risk; chip.textContent = LV[c.risk];
+        requestAnimationFrame(function(ch){ return function(){ ch.classList.add('show'); }; }(chip));
+        counts[c.risk]++;
+        bump(c.risk==='high'?nHigh:c.risk==='mid'?nMid:nLow, counts[c.risk]);
+        addFinding(c);
+        await wait(360);
+      } else {
+        await wait(120);
+      }
+    }
+    var total = counts.high+counts.mid+counts.low;
+    progTxt.textContent = '审查完成 · 共 '+clauses.length+' 条，标记 '+total+' 处';
+    prog.querySelector('.spin').style.display = 'none';
+    runBtn.disabled = false; runBtn.classList.remove('busy'); runTxt.textContent = '重新演示';
+    exportBtn.disabled = false;
+    running = false;
+  }
+
+  runBtn.addEventListener('click', function(){
+    if(hasRun && !running){ prog.querySelector('.spin').style.display=''; }
+    run();
+  });
+
+  // ----- memo -----
+  var overlay = document.getElementById('overlay');
+  var memoBody = document.getElementById('memoBody');
+  function buildMemo(){
+    var std = document.getElementById('stdSel').value;
+    var today = new Date();
+    var ds = today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+    var flagged = clauses.filter(function(c){return c.risk;});
+    var rows = flagged.map(function(c){
+      var cls = c.risk==='high'?'lv-h':c.risk==='mid'?'lv-m':'lv-l';
+      return '<tr><td>'+c.n+'　'+c.t+'</td><td class="'+cls+'">'+LV[c.risk]+'</td><td>'+c.issue+'</td></tr>';
+    }).join('');
+    var items = flagged.map(function(c){
+      return '<div class="memo-item"><div class="mi-top">'+c.n+'　'+c.t+'（'+LV[c.risk]+'）</div>'+
+        '<div class="mi-sug">问题：'+c.issue+'<br>建议：'+c.sug+'</div></div>';
+    }).join('');
+    memoBody.innerHTML =
+      '<h2>合同审查意见备忘录</h2>'+
+      '<div class="msub">CONTRACT REVIEW MEMO</div>'+
+      '<div class="memo-row"><span class="k">合同名称</span><span>软件开发服务采购合同</span></div>'+
+      '<div class="memo-row"><span class="k">审查标准</span><span>'+std+'</span></div>'+
+      '<div class="memo-row"><span class="k">审查日期</span><span>'+ds+'</span></div>'+
+      '<div class="memo-row"><span class="k">风险汇总</span><span>高风险 '+counts.high+' 处　中风险 '+counts.mid+' 处　提示 '+counts.low+' 处</span></div>'+
+      '<div class="memo-h3">一、风险条款一览</div>'+
+      '<table class="mtable"><thead><tr><th style="width:30%">条款</th><th style="width:16%">等级</th><th>主要问题</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+      '<div class="memo-h3">二、逐条审查意见与修改建议</div>'+items+
+      '<div class="memo-sign">审查人（法务）：________________　　复核：________________<br>说明：本意见由合同审查助手按预设红线标准生成，最终决策以法务确认为准。</div>';
+  }
+  exportBtn.addEventListener('click', function(){
+    if(exportBtn.disabled) return;
+    buildMemo();
+    overlay.classList.add('show');
+  });
+  document.getElementById('closeMemo').addEventListener('click', function(){ overlay.classList.remove('show'); });
+  overlay.addEventListener('click', function(e){ if(e.target===overlay) overlay.classList.remove('show'); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') overlay.classList.remove('show'); });
+})();
+</script>
+</body>
+</html>
